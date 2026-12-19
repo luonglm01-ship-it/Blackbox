@@ -1,0 +1,29 @@
+name: Build BlackBox
+on:
+  workflow_dispatch:
+  push:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: unzip -q BlackBoxTest.zip -d work
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Cai NDK
+        run: |
+          SDKM=$(ls $ANDROID_HOME/cmdline-tools/*/bin/sdkmanager | head -n 1)
+          echo "dung $SDKM"
+          yes | $SDKM --licenses > /dev/null || true
+          $SDKM "ndk;29.0.13846066" "platforms;android-35" "build-tools;35.0.0"
+      - name: Build
+        run: |
+          cd work/BlackBoxTest
+          chmod +x gradlew
+          ./gradlew :app:assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BlackBox-debug-apk
+          path: work/BlackBoxTest/app/build/outputs/apk/**/*.apk
